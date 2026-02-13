@@ -86,6 +86,10 @@ export default function TulsaCreteMarketingPlatform() {
   
   // Media tab
   const [mediaTab, setMediaTab] = useState('image')
+  
+  // Error/Success messages
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
 
   // Load initial data
   useEffect(() => {
@@ -130,6 +134,8 @@ export default function TulsaCreteMarketingPlatform() {
   const generateImage = async () => {
     if (!imagePrompt.trim()) return
     setGeneratingImage(true)
+    setError(null)
+    setSuccess(null)
     
     try {
       const res = await fetch('/api/media/image', {
@@ -142,12 +148,23 @@ export default function TulsaCreteMarketingPlatform() {
           platform: 'all'
         })
       })
+      
+      // Check if response is ok before parsing JSON
+      if (!res.ok) {
+        const text = await res.text()
+        throw new Error(`Server error (${res.status}): ${text.substring(0, 200)}`)
+      }
+      
       const data = await res.json()
       if (data.success) {
         setGeneratedImage(data)
+        setSuccess('Image generated successfully!')
+      } else {
+        setError(data.error || 'Failed to generate image')
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Image generation error:', error)
+      setError(error?.message || 'Failed to generate image')
     } finally {
       setGeneratingImage(false)
     }
@@ -157,6 +174,8 @@ export default function TulsaCreteMarketingPlatform() {
   const generateVideo = async () => {
     if (!videoPrompt.trim()) return
     setGeneratingVideo(true)
+    setError(null)
+    setSuccess(null)
     
     try {
       const res = await fetch('/api/media/video', {
@@ -168,16 +187,26 @@ export default function TulsaCreteMarketingPlatform() {
           quality: 'speed'
         })
       })
+      
+      if (!res.ok) {
+        const text = await res.text()
+        throw new Error(`Server error (${res.status}): ${text.substring(0, 200)}`)
+      }
+      
       const data = await res.json()
       if (data.success) {
         setVideoTask(data)
+        setSuccess('Video generation started! Polling for status...')
         // Poll for status
         if (data.taskId) {
           pollVideoStatus(data.taskId)
         }
+      } else {
+        setError(data.error || 'Failed to generate video')
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Video generation error:', error)
+      setError(error?.message || 'Failed to generate video')
     } finally {
       setGeneratingVideo(false)
     }
@@ -205,6 +234,8 @@ export default function TulsaCreteMarketingPlatform() {
   const generateAudio = async () => {
     if (!audioText.trim()) return
     setGeneratingAudio(true)
+    setError(null)
+    setSuccess(null)
     
     try {
       const res = await fetch('/api/media/audio', {
@@ -216,12 +247,22 @@ export default function TulsaCreteMarketingPlatform() {
           speed: 1.0
         })
       })
+      
+      if (!res.ok) {
+        const text = await res.text()
+        throw new Error(`Server error (${res.status}): ${text.substring(0, 200)}`)
+      }
+      
       const data = await res.json()
       if (data.success) {
         setGeneratedAudio(data.audio)
+        setSuccess('Audio generated successfully!')
+      } else {
+        setError(data.error || 'Failed to generate audio')
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Audio generation error:', error)
+      setError(error?.message || 'Failed to generate audio')
     } finally {
       setGeneratingAudio(false)
     }
@@ -322,6 +363,30 @@ export default function TulsaCreteMarketingPlatform() {
 
   return (
     <div className={`min-h-screen ${darkMode ? 'bg-slate-900 text-white' : 'bg-[#FFFCF5] text-slate-800'}`}>
+      {/* Toast Notifications */}
+      {error && (
+        <div className="fixed top-4 right-4 z-[100] max-w-md">
+          <div className="bg-red-500 text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3">
+            <AlertCircle className="h-5 w-5" />
+            <span className="flex-1">{error}</span>
+            <button onClick={() => setError(null)} className="hover:bg-red-600 p-1 rounded">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+      {success && (
+        <div className="fixed top-4 right-4 z-[100] max-w-md">
+          <div className="bg-green-500 text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3">
+            <CheckCircle className="h-5 w-5" />
+            <span className="flex-1">{success}</span>
+            <button onClick={() => setSuccess(null)} className="hover:bg-green-600 p-1 rounded">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+      
       {/* Top Bar */}
       <div className={`${darkMode ? 'bg-slate-800' : 'bg-slate-900'} text-white py-2 px-4 text-sm hidden md:block border-b border-slate-700`}>
         <div className="max-w-7xl mx-auto flex justify-between items-center">
@@ -388,13 +453,13 @@ export default function TulsaCreteMarketingPlatform() {
             <nav className="p-4 space-y-1">
               {[
                 { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-                { id: 'automation', icon: Robot, label: 'AI Automation', highlight: true },
+                { id: 'automation', icon: Cpu, label: 'AI Automation', highlight: true },
                 { id: 'media', icon: Wand2, label: 'Media Studio' },
-                { id: 'scheduler', icon: CalendarDays, label: 'Scheduler' },
+                { id: 'scheduler', icon: Calendar, label: 'Scheduler' },
                 { id: 'seo', icon: Search, label: 'SEO Engine' },
                 { id: 'content', icon: FileText, label: 'Content Gen' },
                 { id: 'analytics', icon: BarChart3, label: 'Analytics' },
-                { id: 'strategy', icon: Brain, label: 'AI Strategy' },
+                { id: 'strategy', icon: BrainCog, label: 'AI Strategy' },
               ].map((item) => (
                 <Button
                   key={item.id}
@@ -562,7 +627,7 @@ export default function TulsaCreteMarketingPlatform() {
                           <Icon className={`h-5 w-5 ${getPlatformColor(item.platform)}`} />
                           <div className="flex-1">
                             <p className="font-medium capitalize">{item.platformName}</p>
-                            <p className="text-xs text-slate-500">{item.time} • {item.theme}</p>
+                            <p className="text-xs text-slate-500">{item.time} • {item.contentType || 'Content'}</p>
                           </div>
                           <Badge variant={item.status === 'pending' ? 'outline' : 'default'} className={item.status === 'published' ? 'bg-green-500' : ''}>
                             {item.status}
@@ -740,20 +805,28 @@ export default function TulsaCreteMarketingPlatform() {
                     <Card className={darkMode ? 'bg-slate-800 border-slate-700' : ''}>
                       <CardHeader><CardTitle>Generated Image</CardTitle></CardHeader>
                       <CardContent>
-                        {generatedImage?.image ? (
+                        {generatedImage?.image?.base64 ? (
                           <div className="space-y-4">
-                            {generatedImage.image.base64 && (
-                              <img 
-                                src={`data:image/png;base64,${generatedImage.image.base64}`}
-                                alt="Generated image"
-                                className="w-full rounded-lg border"
-                              />
-                            )}
+                            <img 
+                              src={`data:image/png;base64,${generatedImage.image.base64}`}
+                              alt="Generated image"
+                              className="w-full rounded-lg border"
+                            />
                             <div className="flex gap-2">
-                              <Button variant="outline" size="sm" onClick={() => generatedImage.image.base64 && copyToClipboard(generatedImage.image.base64)}>
-                                <Copy className="h-4 w-4 mr-1" /> Copy
+                              <Button variant="outline" size="sm" onClick={() => {
+                                navigator.clipboard.writeText(generatedImage.image.base64);
+                                setSuccess('Base64 copied to clipboard!');
+                              }}>
+                                <Copy className="h-4 w-4 mr-1" /> Copy Base64
                               </Button>
-                              <Button variant="outline" size="sm"><Download className="h-4 w-4 mr-1" /> Download</Button>
+                              <Button variant="outline" size="sm" onClick={() => {
+                                const link = document.createElement('a');
+                                link.href = `data:image/png;base64,${generatedImage.image.base64}`;
+                                link.download = `tulsacrete_${Date.now()}.png`;
+                                link.click();
+                              }}>
+                                <Download className="h-4 w-4 mr-1" /> Download
+                              </Button>
                             </div>
                           </div>
                         ) : (
@@ -800,9 +873,31 @@ export default function TulsaCreteMarketingPlatform() {
                             <div className="flex items-center gap-3 mb-2">
                               {videoTask.status === 'PROCESSING' && <RefreshCw className="h-5 w-5 text-yellow-500 animate-spin" />}
                               {videoTask.status === 'SUCCESS' && <CheckCircle className="h-5 w-5 text-green-500" />}
+                              {videoTask.status === 'FAIL' && <AlertCircle className="h-5 w-5 text-red-500" />}
                               <span className="font-medium">{videoTask.status}</span>
                             </div>
-                            <p className="text-sm text-slate-500">Task ID: {videoTask.taskId}</p>
+                            <p className="text-sm text-slate-500 mb-3">Task ID: {videoTask.taskId}</p>
+                            {videoTask.videoUrl && (
+                              <div className="mt-3">
+                                <p className="text-sm font-medium mb-2">Video ready:</p>
+                                <a 
+                                  href={videoTask.videoUrl} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer"
+                                  className="text-orange-500 hover:underline break-all text-sm"
+                                >
+                                  {videoTask.videoUrl}
+                                </a>
+                                <Button 
+                                  variant="outline" 
+                                  size="sm" 
+                                  className="mt-2"
+                                  onClick={() => window.open(videoTask.videoUrl, '_blank')}
+                                >
+                                  <ExternalLink className="h-4 w-4 mr-1" /> Open Video
+                                </Button>
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <div className={`flex flex-col items-center justify-center h-64 border-2 border-dashed rounded-lg ${darkMode ? 'border-slate-600' : 'border-slate-200'}`}>
@@ -846,14 +941,34 @@ export default function TulsaCreteMarketingPlatform() {
                       <CardContent>
                         {generatedAudio ? (
                           <div className="space-y-4">
-                            <div className={`p-4 rounded-lg ${darkMode ? 'bg-slate-700' : 'bg-slate-50'} flex items-center gap-4`}>
-                              <Button size="icon" className="bg-orange-500"><Play className="h-5 w-5" /></Button>
-                              <div>
-                                <p className="font-medium">{generatedAudio.filename}</p>
-                                <p className="text-sm text-slate-500">{(generatedAudio.size / 1024).toFixed(1)} KB</p>
+                            <div className={`p-4 rounded-lg ${darkMode ? 'bg-slate-700' : 'bg-slate-50'}`}>
+                              <div className="flex items-center gap-4 mb-3">
+                                <Music className="h-8 w-8 text-orange-500" />
+                                <div>
+                                  <p className="font-medium">Generated Audio</p>
+                                  <p className="text-sm text-slate-500">{(generatedAudio.size / 1024).toFixed(1)} KB</p>
+                                </div>
                               </div>
+                              {generatedAudio.base64 && (
+                                <audio 
+                                  controls 
+                                  className="w-full"
+                                  src={`data:audio/wav;base64,${generatedAudio.base64}`}
+                                >
+                                  Your browser does not support the audio element.
+                                </audio>
+                              )}
                             </div>
-                            <Button variant="outline"><Download className="h-4 w-4 mr-2" />Download</Button>
+                            <Button variant="outline" className="w-full" onClick={() => {
+                              if (generatedAudio.base64) {
+                                const link = document.createElement('a');
+                                link.href = `data:audio/wav;base64,${generatedAudio.base64}`;
+                                link.download = 'tulsacrete_audio.wav';
+                                link.click();
+                              }
+                            }}>
+                              <Download className="h-4 w-4 mr-2" />Download Audio
+                            </Button>
                           </div>
                         ) : (
                           <div className={`flex flex-col items-center justify-center h-64 border-2 border-dashed rounded-lg ${darkMode ? 'border-slate-600' : 'border-slate-200'}`}>
