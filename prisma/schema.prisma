@@ -1,0 +1,124 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Lead {
+  id            String   @id @default(cuid())
+  name          String
+  email         String?
+  phone         String?
+  source        String   // website, phone, referral, social, etc.
+  service       String?  // driveway, patio, sidewalk, demolition
+  status        String   @default("new") // new, contacted, qualified, converted, lost
+  score         Int      @default(0)
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  followUpAt    DateTime?
+}
+
+model SeoMetric {
+  id            String   @id @default(cuid())
+  keyword       String
+  position      Int
+  previousPosition Int?
+  searchVolume  Int?
+  difficulty    Int?
+  url           String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model SocialPost {
+  id            String   @id @default(cuid())
+  platform      String   // facebook, instagram, twitter, linkedin, tiktok, youtube, pinterest
+  content       String
+  status        String   @default("draft") // draft, scheduled, published
+  scheduledAt   DateTime?
+  publishedAt   DateTime?
+  engagement    Int      @default(0)
+  likes         Int      @default(0)
+  shares        Int      @default(0)
+  comments      Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model BlogPost {
+  id            String   @id @default(cuid())
+  title         String
+  slug          String   @unique
+  content       String?
+  excerpt       String?
+  status        String   @default("draft") // draft, published
+  category      String?
+  tags          String?
+  views         Int      @default(0)
+  publishedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model EmailCampaign {
+  id            String   @id @default(cuid())
+  name          String
+  subject       String
+  content       String
+  status        String   @default("draft") // draft, sent, scheduled
+  recipientCount Int    @default(0)
+  openRate      Float?
+  clickRate     Float?
+  scheduledAt   DateTime?
+  sentAt        DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Competitor {
+  id            String   @id @default(cuid())
+  name          String
+  website       String?
+  seoScore      Int?
+  socialFollowers Int?
+  reviewCount   Int?
+  reviewRating  Float?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Review {
+  id            String   @id @default(cuid())
+  platform      String   // google, yelp, facebook
+  author        String
+  rating        Int
+  content       String?
+  response      String?
+  respondedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Activity {
+  id            String   @id @default(cuid())
+  type          String   // seo, social, lead, email, content
+  title         String
+  description   String?
+  severity      String   @default("info") // info, warning, success, error
+  createdAt     DateTime @default(now())
+}
+
+model Setting {
+  id            String   @id @default(cuid())
+  key          String   @unique
+  value        String
+  updatedAt    DateTime @updatedAt
+}
